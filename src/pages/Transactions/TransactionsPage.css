@@ -623,3 +623,21 @@
 .transaction-summary-item strong.investment {
     color: var(--color-brass);
 }
+
+.transaction-export-btn {
+    flex-basis: 100%;
+    width: fit-content;
+}
+
+.transaction-export-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .transaction-export-btn {
+        width: 100%;
+        margin: 0.35rem 0 0;
+        text-align: center;
+    }
+}
