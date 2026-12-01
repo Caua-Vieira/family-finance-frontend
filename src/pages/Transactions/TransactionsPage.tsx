@@ -10,6 +10,7 @@ import type { Card } from "../../types/card";
 import type { RecurringTransaction } from "../../types/recurring-transaction";
 import { centsFromInput, formatCentsInput } from "../../utils/currency";
 import { todayIso } from "../../utils/date";
+import { buildCsv, downloadCsv, formatCsvNumber } from "../../utils/csv";
 import { useToast } from "../../components/Toast/useToast";
 import { useConfirm } from "../../components/ConfirmDialog/useConfirm";
 import { RecurringRulesModal } from "../../components/RecurringRulesModal/RecurringRulesModal";
@@ -109,6 +110,33 @@ export function TransactionsPage() {
     function cardLabel(id: number | null) {
         if (!id) return "—";
         return cards.find((c) => c.id === id)?.name ?? "—";
+    }
+
+    function handleExportCsv() {
+        const typeLabels: Record<TransactionType, string> = {
+            income: "Receita",
+            expense: "Despesa",
+            investment: "Investimento",
+        };
+
+        const rows = [...transactions]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((t) => [
+                new Date(t.date).toLocaleDateString("pt-BR", { timeZone: "UTC" }),
+                typeLabels[t.type],
+                t.description,
+                categoryLabel(t.categoryId),
+                cardLabel(t.cardId),
+                formatCsvNumber(Number(t.amount)),
+                t.isProjected ? "Sim" : "Não",
+            ]);
+
+        const header = ["Data", "Tipo", "Descrição", "Categoria", "Cartão", "Valor (R$)", "Previsto"];
+        const suffix = filterType ? `-${filterType}` : "";
+        const filename = `razao-financeira-${monthDate.getFullYear()}-${pad(monthDate.getMonth() + 1)}${suffix}.csv`;
+
+        downloadCsv(filename, buildCsv(header, rows));
+        toast.success("Arquivo CSV gerado.");
     }
 
     async function loadRules() {
@@ -505,6 +533,16 @@ export function TransactionsPage() {
                             ›
                         </button>
                     </div>
+
+                    <button
+                        type="button"
+                        className="filter-chip transaction-export-btn"
+                        onClick={handleExportCsv}
+                        disabled={transactions.length === 0}
+                        title="Baixar os lançamentos do mês em CSV (abre no Excel)"
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             </header>
 
